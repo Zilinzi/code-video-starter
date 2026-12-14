@@ -1,0 +1,32 @@
+{
+  "data": [
+    {
+      "color": "#7fb3b0",
+      "label": "2021",
+      "value": 352
+    },
+    {
+      "color": "#5b9bd5",
+      "label": "2022",
+      "value": 689
+    },
+    {
+      "color": "#2e5b88",
+      "label": "2023",
+      "value": 949
+    },
+    {
+      "color": "#e0a458",
+      "label": "2024",
+      "value": 1287
+    },
+    {
+      "color": "#c0392b",
+      "label": "2025",
+      "value": 1649
+    }
+  ],
+  "subtitle": "示例数据 · 单位：万辆",
+  "title": "近五年新能源汽车销量",
+  "unit": "万辆"
+}

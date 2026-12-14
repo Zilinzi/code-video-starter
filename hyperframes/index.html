@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>HyperFrames 最小示例：柱状图生长</title>
+    <!--
+      HyperFrames composition 是纯 HTML：
+      - 根节点用 data-composition-id / data-width / data-height / data-duration 定规格
+      - 每个时间元素加 class="clip"，用 data-start / data-duration / data-track-index 定时间
+      - 用 GSAP 做 seekable 动画（渲染时 headless Chrome 逐帧 seek + FFmpeg 编码），
+        时间轴注册 id 必须与 data-composition-id 一致（本例都是 "main"）
+      - 确定性要求：禁止 Date.now() / Math.random() / 网络请求，
+        同一帧每次 seek 必须得到同一画面。
+      GSAP 已随模板本地打包（gsap.min.js），离线渲染不依赖网络。
+    -->
+    <script src="./gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Noto Sans CJK SC"; src: local("Noto Sans CJK SC"); font-display: block; }
+      @font-face { font-family: "Noto Sans SC"; src: local("Noto Sans CJK SC"); font-display: block; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body {
+        width: 1920px;
+        height: 1080px;
+        background: #f7f3ea;
+        color: #1f2a33;
+        /* 系统字体栈；Linux 中文变方框时安装 fonts-noto-cjk */
+        font-family: "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
+        overflow: hidden;
+        position: relative;
+      }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+      #title-wrap {
+        position: absolute;
+        top: 90px;
+        left: 0;
+        width: 100%;
+        text-align: center;
+        opacity: 0;
+      }
+      .title { display: block; font-size: 76px; font-weight: 800; letter-spacing: 2px; }
+      .subtitle { display: block; font-size: 34px; color: #6b7a86; margin-top: 18px; }
+      #baseline {
+        position: absolute;
+        left: 180px;
+        top: 900px;
+        width: 1560px;
+        height: 4px;
+        background: #1f2a33;
+        border-radius: 2px;
+      }
+      .bar {
+        position: absolute;
+        bottom: 180px; /* 1080 - 900，柱底贴基线 */
+        width: 150px;
+        height: 0; /* 由 GSAP 动画长高 */
+        border-radius: 14px 14px 0 0;
+      }
+      .value {
+        position: absolute;
+        width: 296px;
+        text-align: center;
+        font-size: 44px;
+        font-weight: 700;
+        opacity: 0;
+      }
+      .value .unit { font-size: 26px; color: #6b7a86; font-weight: 400; }
+      .label {
+        position: absolute;
+        top: 928px;
+        width: 296px;
+        text-align: center;
+        font-size: 38px;
+        color: #41505c;
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 根 composition：规格写在根节点，时间元素是它的 clip 子节点 -->
+    <div id="root" data-composition-id="main" data-width="1920" data-height="1080" data-duration="10">
+      <div id="title-wrap" class="clip" data-start="0" data-duration="10" data-track-index="1">
+        <span class="title">近五年新能源汽车销量</span>
+        <span class="subtitle">HyperFrames 示例 · 单位：万辆</span>
+      </div>
+
+      <div id="baseline" class="clip" data-start="0" data-duration="10" data-track-index="1"></div>
+
+      <!-- 柱子与标签由下方脚本按 DATA 生成 -->
+      <div id="chart" class="clip" data-start="0" data-duration="10" data-track-index="2"></div>
+    </div>
+
+    <script>
+      // 示例数据（与 Remotion 路线 data/example.json 一致，方便对照）
+      var DATA = [
+        { label: "2021", value: 352, color: "#7fb3b0" },
+        { label: "2022", value: 689, color: "#5b9bd5" },
+        { label: "2023", value: 949, color: "#2e5b88" },
+        { label: "2024", value: 1287, color: "#e0a458" },
+        { label: "2025", value: 1649, color: "#c0392b" }
+      ];
+      var UNIT = "万辆";
+
+      var chart = document.getElementById("chart");
+      var maxValue = Math.max.apply(null, DATA.map(function (d) { return d.value; }));
+      var chartLeft = 220, chartRight = 1700, chartHeight = 560; // 900 - 340
+      var slot = (chartRight - chartLeft) / DATA.length;
+
+      DATA.forEach(function (point, i) {
+        var centerX = chartLeft + slot * i + slot / 2;
+        var fullHeight = (point.value / maxValue) * chartHeight;
+
+        var bar = document.createElement("div");
+        bar.className = "bar";
+        bar.style.left = centerX - 75 + "px";
+        bar.style.background = point.color;
+        bar.dataset.fullHeight = fullHeight;
+        chart.appendChild(bar);
+
+        var value = document.createElement("div");
+        value.className = "value";
+        value.style.left = centerX - slot / 2 + "px";
+        value.style.top = 900 - fullHeight - 72 + "px";
+        value.innerHTML = '<span class="num">0</span><span class="unit"> ' + UNIT + "</span>";
+        value.dataset.target = point.value;
+        chart.appendChild(value);
+
+        var label = document.createElement("div");
+        label.className = "label";
+        label.style.left = centerX - slot / 2 + "px";
+        label.textContent = point.label;
+        chart.appendChild(label);
+      });
+
+      // GSAP seekable 时间轴：paused，由 HyperFrames 渲染器逐帧 seek 驱动。
+      // 不要用 setTimeout / requestAnimationFrame 自行播放，那样不可 seek。
+      var tl = gsap.timeline({ paused: true });
+
+      tl.to("#title-wrap", { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" }, 0);
+      gsap.set("#title-wrap", { y: 40 });
+
+      document.querySelectorAll(".bar").forEach(function (bar, i) {
+        var start = 0.8 + i * 0.4;
+        tl.to(bar, {
+          height: Number(bar.dataset.fullHeight),
+          duration: 1.2,
+          ease: "back.out(1.2)"
+        }, start);
+      });
+
+      document.querySelectorAll(".value").forEach(function (value, i) {
+        var start = 0.8 + i * 0.4;
+        var counter = { n: 0 };
+        var numEl = value.querySelector(".num");
+        var target = Number(value.dataset.target);
+        tl.to(value, { opacity: 1, duration: 0.3 }, start);
+        tl.to(counter, {
+          n: target,
+          duration: 1.2,
+          ease: "power2.out",
+          onUpdate: function () {
+            numEl.textContent = Math.round(counter.n).toLocaleString("zh-CN");
+          }
+        }, start);
+      });
+
+      document.querySelectorAll(".label").forEach(function (label, i) {
+        tl.to(label, { opacity: 1, duration: 0.3 }, 0.8 + i * 0.4);
+      });
+
+      // 结尾停留，让最后一帧停在完整画面上（总时长 10 秒）
+      tl.to({}, { duration: 0.1 }, 9.9);
+
+      // 暴露给 HyperFrames 渲染器 seek；浏览器直接打开时自动播放方便预览
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      if (!window.__hyperframes) {
+        tl.play();
+      }
+    </script>
+  </body>
+</html>

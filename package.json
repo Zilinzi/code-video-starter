@@ -1,0 +1,27 @@
+{
+  "dependencies": {
+    "@remotion/captions": "^4.0.0",
+    "@remotion/cli": "^4.0.0",
+    "@remotion/google-fonts": "^4.0.0",
+    "@remotion/transitions": "^4.0.0",
+    "lucide-react": "^0.469.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "^4.0.0"
+  },
+  "description": "一键启动模板包：用代码做数据视频（Remotion 主线 + HyperFrames 备选）",
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "^5.7.0"
+  },
+  "license": "MIT",
+  "name": "code-video-starter",
+  "private": true,
+  "scripts": {
+    "check": "node scripts/doctor.mjs",
+    "dev": "remotion studio",
+    "render": "remotion render src/index.ts DataChart out/chart.mp4",
+    "render:batch": "node scripts/batch.mjs"
+  },
+  "version": "1.0.0"
+}

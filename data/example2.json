@@ -1,0 +1,42 @@
+{
+  "data": [
+    {
+      "color": "#7fb3b0",
+      "label": "周一",
+      "value": 6200
+    },
+    {
+      "color": "#5b9bd5",
+      "label": "周二",
+      "value": 8450
+    },
+    {
+      "color": "#2e5b88",
+      "label": "周三",
+      "value": 5100
+    },
+    {
+      "color": "#e0a458",
+      "label": "周四",
+      "value": 10230
+    },
+    {
+      "color": "#c0392b",
+      "label": "周五",
+      "value": 7860
+    },
+    {
+      "color": "#6c8ebf",
+      "label": "周六",
+      "value": 15420
+    },
+    {
+      "color": "#82b366",
+      "label": "周日",
+      "value": 12380
+    }
+  ],
+  "subtitle": "作业数据 · 换这组数据出第二支 · 单位：步",
+  "title": "一周步数挑战",
+  "unit": "步"
+}

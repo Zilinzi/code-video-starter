@@ -1,0 +1,18 @@
+# 依赖
+node_modules/
+
+# 渲染输出
+out/
+*.mp4
+
+# 环境变量与密钥（永远不要提交）
+.env
+.env.*
+
+# 日志与系统文件
+*.log
+.DS_Store
+
+# 编辑器
+.vscode/
+.idea/
